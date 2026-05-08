@@ -122,9 +122,9 @@ class _WomanDashboardState extends State<WomanDashboard> {
       ),
       children: [
         TileLayer(
-          urlTemplate: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+          urlTemplate: 'https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png',
           subdomains: const ['a', 'b', 'c', 'd'],
-          userAgentPackageName: 'com.example.safeguard_mobile',
+          userAgentPackageName: 'com.innovatex.safeguard',
         ),
         // AI Safety Heatmap Overlays
         CircleLayer(

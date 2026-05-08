@@ -43,9 +43,9 @@ class _ParentDashboardState extends State<ParentDashboard> {
       ),
       children: [
         TileLayer(
-          urlTemplate: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-          subdomains: const ['a', 'b', 'c'],
-          userAgentPackageName: 'com.example.safeguard_mobile',
+          urlTemplate: 'https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png',
+          subdomains: const ['a', 'b', 'c', 'd'],
+          userAgentPackageName: 'com.innovatex.safeguard',
         ),
         MarkerLayer(
           markers: _childrenLocations.asMap().entries.map((entry) {

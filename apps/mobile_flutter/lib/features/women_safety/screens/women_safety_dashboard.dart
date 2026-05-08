@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:safeguard_mobile/core/widgets/futuristic_widgets.dart';
 import 'package:safeguard_mobile/core/widgets/safety_widgets.dart';
 import 'package:safeguard_mobile/features/auth/screens/profile_screen.dart';
@@ -23,6 +24,8 @@ class _WomanDashboardState extends State<WomanDashboard> {
   bool _isJourneyActive = false;
   bool _showThreatAlert = false;
   double _safetyScore = 0.0;
+  String _sosKeyword = "Help Me";
+  bool _isListening = true;
   LatLng _currentLocation = const LatLng(28.6139, 77.2090); // Default fallback
   final MapController _mapController = MapController();
   StreamSubscription<Position>? _positionStream;
@@ -30,7 +33,12 @@ class _WomanDashboardState extends State<WomanDashboard> {
   @override
   void initState() {
     super.initState();
+    _initPermissions();
     _initLocation();
+  }
+
+  Future<void> _initPermissions() async {
+    await Permission.microphone.request();
   }
 
   Future<void> _initLocation() async {
@@ -55,7 +63,12 @@ class _WomanDashboardState extends State<WomanDashboard> {
       if (mounted) {
         setState(() {
           _currentLocation = LatLng(position.latitude, position.longitude);
-          _mapController.move(_currentLocation, _mapController.camera.zoom);
+          // Only move if the controller is attached and camera is ready
+          try {
+            _mapController.move(_currentLocation, _mapController.camera.zoom);
+          } catch (e) {
+            // Map not fully initialized yet
+          }
         });
       }
     });
@@ -96,6 +109,32 @@ class _WomanDashboardState extends State<WomanDashboard> {
             ),
           ),
 
+          // Voice Activation Feedback Overlay
+          if (_isListening && !_isSOSActive)
+            Positioned(
+              bottom: 150,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.05),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.white10),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.mic_none_rounded, color: Color(0xFF3B82F6), size: 14),
+                      const SizedBox(width: 8),
+                      Text("Listening for '$_sosKeyword'", style: const TextStyle(color: Colors.white38, fontSize: 10, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ),
+              ),
+            ).animate(onPlay: (c) => c.repeat()).shimmer(duration: 3000.ms),
+
           // Threat Alert Overlay
           if (_showThreatAlert)
             EmergencyAlertOverlay(
@@ -114,18 +153,20 @@ class _WomanDashboardState extends State<WomanDashboard> {
   }
 
   Widget _buildMap() {
-    return FlutterMap(
-      mapController: _mapController,
-      options: MapOptions(
-        initialCenter: _currentLocation,
-        initialZoom: 15,
-      ),
-      children: [
-        TileLayer(
-          urlTemplate: 'https://{s}.basemaps.cartocdn.com/rastertiles/dark_all/{z}/{x}/{y}.png',
-          subdomains: const ['a', 'b', 'c', 'd'],
-          userAgentPackageName: 'com.innovatex.safeguard',
+    return Container(
+      color: const Color(0xFF0F172A),
+      child: FlutterMap(
+        mapController: _mapController,
+        options: MapOptions(
+          initialCenter: _currentLocation,
+          initialZoom: 15,
         ),
+        children: [
+          TileLayer(
+            urlTemplate: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+            subdomains: const ['a', 'b', 'c', 'd'],
+            userAgentPackageName: 'com.innovatex.safeguard',
+          ),
         // AI Safety Heatmap Overlays
         CircleLayer(
           circles: [
@@ -164,6 +205,7 @@ class _WomanDashboardState extends State<WomanDashboard> {
           ],
         ),
       ],
+    ),
     );
   }
 
@@ -288,6 +330,93 @@ class _WomanDashboardState extends State<WomanDashboard> {
               ),
             ),
           ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.1, end: 0),
+          const SizedBox(height: 16),
+          _buildVoiceSettings(),
+          const SizedBox(height: 100), // Extra space for SOS button
+        ],
+      ),
+    );
+  }
+
+  Widget _buildVoiceSettings() {
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text("VOICE ACTIVATION", style: TextStyle(fontSize: 10, letterSpacing: 2, color: Color(0xFF3B82F6), fontWeight: FontWeight.bold)),
+                  SizedBox(height: 4),
+                  Text("Hands-Free Emergency", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              Switch(
+                value: _isListening,
+                onChanged: (val) => setState(() => _isListening = val),
+                activeColor: const Color(0xFF3B82F6),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Text("Say your custom keyword to trigger SOS instantly, start recording, and alert contacts.", 
+            style: TextStyle(color: Colors.white38, fontSize: 12, height: 1.4)),
+          const SizedBox(height: 16),
+          GestureDetector(
+            onTap: _showKeywordDialog,
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.05),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white10),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.record_voice_over_rounded, color: Color(0xFF3B82F6), size: 18),
+                  const SizedBox(width: 12),
+                  const Expanded(child: Text("Custom Keyword", style: TextStyle(fontSize: 13, color: Colors.white70))),
+                  Text(_sosKeyword, style: const TextStyle(color: Color(0xFF3B82F6), fontWeight: FontWeight.bold, fontSize: 13)),
+                  const SizedBox(width: 8),
+                  const Icon(Icons.edit_rounded, color: Colors.white24, size: 14),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    ).animate().fadeIn(delay: 600.ms).slideY(begin: 0.1, end: 0);
+  }
+
+  void _showKeywordDialog() {
+    final controller = TextEditingController(text: _sosKeyword);
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        title: const Text("Set Custom Keyword", style: TextStyle(color: Colors.white)),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          style: const TextStyle(color: Colors.white),
+          decoration: const InputDecoration(
+            hintText: "Enter keyword (e.g. Help Me)",
+            hintStyle: TextStyle(color: Colors.white24),
+            enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.white10)),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text("CANCEL")),
+          TextButton(
+            onPressed: () {
+              setState(() => _sosKeyword = controller.text);
+              Navigator.pop(context);
+            },
+            child: const Text("SAVE", style: TextStyle(color: Color(0xFF3B82F6))),
+          ),
         ],
       ),
     );

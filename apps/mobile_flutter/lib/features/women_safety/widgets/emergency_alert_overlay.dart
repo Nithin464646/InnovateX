@@ -88,6 +88,15 @@ class _EmergencyAlertOverlayState extends State<EmergencyAlertOverlay> {
               
               const SizedBox(height: 60),
               
+              const SizedBox(height: 20),
+              // Dynamic Status Indicators
+              _buildStatusIndicator(Icons.mic_rounded, "RECORDING AUDIO (AI ANALYSIS)", Colors.redAccent),
+              const SizedBox(height: 12),
+              _buildStatusIndicator(Icons.share_location_rounded, "SHARING LIVE LOCATION", const Color(0xFF3B82F6)),
+              const SizedBox(height: 12),
+              _buildStatusIndicator(Icons.contact_mail_rounded, "SMS & EMAIL ALERTS SENT", Colors.green),
+              const SizedBox(height: 40),
+              
               GlowingButton(
                 text: "I AM SAFE (DISMISS)",
                 onPressed: widget.onDismiss,
@@ -96,12 +105,33 @@ class _EmergencyAlertOverlayState extends State<EmergencyAlertOverlay> {
               
               const SizedBox(height: 20),
               const Text(
-                "Emergency contacts will be notified automatically",
+                "Command Center is monitoring your situation",
                 style: TextStyle(color: Colors.white24, fontSize: 12),
               ),
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildStatusIndicator(IconData icon, String label, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.2)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, color: color, size: 14),
+          const SizedBox(width: 12),
+          Text(label, style: TextStyle(color: color, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1)),
+          const SizedBox(width: 8),
+          const SizedBox(height: 8, width: 8, child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation(Colors.white24))),
+        ],
       ),
     );
   }

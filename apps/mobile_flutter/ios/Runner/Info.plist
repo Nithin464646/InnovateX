@@ -66,5 +66,13 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>We need access to your microphone to listen for emergency keywords and record audio during SOS events.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>We need your location to track your journey and share it with emergency contacts during an SOS.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>We need your location to keep you safe even when the app is in the background.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>We need your location to keep you safe even when the app is in the background.</string>
 </dict>
 </plist>

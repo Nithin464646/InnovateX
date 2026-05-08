@@ -7,10 +7,13 @@ class EmergencyAlertOverlay extends StatefulWidget {
   final VoidCallback onDismiss;
   final VoidCallback onConfirm;
 
+  final bool isPregnant;
+
   const EmergencyAlertOverlay({
     super.key,
     required this.onDismiss,
     required this.onConfirm,
+    this.isPregnant = false,
   });
 
   @override
@@ -85,7 +88,19 @@ class _EmergencyAlertOverlayState extends State<EmergencyAlertOverlay> {
                 "0:$_secondsLeft",
                 style: const TextStyle(color: Colors.white, fontSize: 80, fontWeight: FontWeight.bold),
               ),
-              
+              if (widget.isPregnant)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(color: Colors.pinkAccent.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.medical_information_rounded, color: Colors.pinkAccent, size: 14),
+                      SizedBox(width: 8),
+                      Text("PREGNANT MODE: PRIORITY DISPATCH", style: TextStyle(color: Colors.pinkAccent, fontSize: 10, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ).animate().shimmer(duration: 2000.ms),
               const SizedBox(height: 60),
               
               const SizedBox(height: 20),

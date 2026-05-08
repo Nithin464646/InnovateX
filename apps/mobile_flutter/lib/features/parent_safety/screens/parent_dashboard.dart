@@ -17,6 +17,8 @@ class _ParentDashboardState extends State<ParentDashboard> {
     const LatLng(28.6139, 77.2090),
     const LatLng(28.6239, 77.2190),
   ];
+  bool _showSOSAlert = false;
+  String _alertingChild = "Leo";
 
   @override
   Widget build(BuildContext context) {
@@ -30,9 +32,55 @@ class _ParentDashboardState extends State<ParentDashboard> {
           // Cinematic Overlays
           _buildTopOverlay(),
           _buildBottomDraggablePanel(),
+
+          // SOS Alert Overlay (Simulated for Demo)
+          if (_showSOSAlert)
+            _buildSOSAlertOverlay(),
         ],
       ),
     );
+  }
+
+  Widget _buildSOSAlertOverlay() {
+    return Container(
+      color: Colors.red.withOpacity(0.4),
+      child: Center(
+        child: GlassCard(
+          borderColor: Colors.red,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.warning_amber_rounded, color: Colors.red, size: 64)
+                  .animate(onPlay: (c) => c.repeat())
+                  .scale(duration: 1000.ms)
+                  .shimmer(),
+              const SizedBox(height: 24),
+              Text(
+                "EMERGENCY: $_alertingChild",
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.red),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                "SOS Triggered • Audio Recording Active",
+                style: TextStyle(color: Colors.white70),
+              ),
+              const SizedBox(height: 32),
+              Row(
+                children: [
+                  Expanded(
+                    child: GlowingButton(
+                      text: "VIEW LOCATION",
+                      onPressed: () => setState(() => _showSOSAlert = false),
+                      color: Colors.red,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    ).animate().fadeIn();
   }
 
   Widget _buildMonitoringMap() {
@@ -138,6 +186,8 @@ class _ParentDashboardState extends State<ParentDashboard> {
                   children: [
                     const Text("LINKED CHILDREN", style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.white38, letterSpacing: 1.5)),
                     const SizedBox(height: 20),
+                    _buildLinkChildButton(),
+                    const SizedBox(height: 16),
                     _buildChildItem("Leo", "Near School • Safe", "98%", const Color(0xFF10B981)),
                     _buildChildItem("Mia", "At Home • Safe", "45%", Colors.orange),
                     const SizedBox(height: 32),
@@ -145,6 +195,8 @@ class _ParentDashboardState extends State<ParentDashboard> {
                     const SizedBox(height: 16),
                     _buildAlertItem("Mia entered 'Home' Safe Zone", "2 mins ago", Icons.check_circle_rounded, Colors.green),
                     _buildAlertItem("Leo's battery is low (15%)", "10 mins ago", Icons.battery_alert_rounded, Colors.orange),
+                    const SizedBox(height: 20),
+                    _buildDemoTrigger(),
                   ],
                 ),
               ),
@@ -152,6 +204,28 @@ class _ParentDashboardState extends State<ParentDashboard> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildDemoTrigger() {
+    return GestureDetector(
+      onTap: () => setState(() => _showSOSAlert = true),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.red.withOpacity(0.05),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.red.withOpacity(0.1)),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.bug_report_rounded, color: Colors.red, size: 14),
+            SizedBox(width: 8),
+            Text("DEMO: TRIGGER CHILD SOS", style: TextStyle(color: Colors.red, fontSize: 10, fontWeight: FontWeight.bold)),
+          ],
+        ),
+      ),
     );
   }
 
@@ -199,6 +273,64 @@ class _ParentDashboardState extends State<ParentDashboard> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildLinkChildButton() {
+    return GestureDetector(
+      onTap: _showLinkChildDialog,
+      child: DottedBorderCard(
+        color: const Color(0xFF6366F1),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.add_link_rounded, color: Color(0xFF6366F1), size: 20),
+            SizedBox(width: 12),
+            Text("LINK NEW CHILD DEVICE", style: TextStyle(color: Color(0xFF6366F1), fontWeight: FontWeight.bold, fontSize: 12, letterSpacing: 1)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showLinkChildDialog() {
+    final controller = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        title: const Text("Enter Linking Code", style: TextStyle(color: Colors.white)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text("Enter the 6-digit code shown on your child's device.", style: TextStyle(color: Colors.white60, fontSize: 13)),
+            const SizedBox(height: 24),
+            TextField(
+              controller: controller,
+              style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 8),
+              textAlign: TextAlign.center,
+              keyboardType: TextInputType.text,
+              maxLength: 7,
+              decoration: const InputDecoration(
+                hintText: "CH-XXXX",
+                hintStyle: TextStyle(color: Colors.white10),
+                counterText: "",
+                enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: Colors.white10)),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text("CANCEL")),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text("Linking child device...")));
+            },
+            child: const Text("LINK", style: TextStyle(color: Color(0xFF6366F1))),
+          ),
+        ],
       ),
     );
   }

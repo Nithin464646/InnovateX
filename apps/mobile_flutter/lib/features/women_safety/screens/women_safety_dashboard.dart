@@ -11,6 +11,7 @@ import 'package:safeguard_mobile/features/auth/screens/profile_screen.dart';
 import 'package:safeguard_mobile/features/women_safety/screens/plan_journey_screen.dart';
 import 'package:safeguard_mobile/features/women_safety/screens/emergency_contacts_screen.dart';
 import 'package:safeguard_mobile/features/women_safety/widgets/emergency_alert_overlay.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 class WomanDashboard extends StatefulWidget {
   const WomanDashboard({super.key});
@@ -26,15 +27,52 @@ class _WomanDashboardState extends State<WomanDashboard> {
   double _safetyScore = 0.0;
   String _sosKeyword = "Help Me";
   bool _isListening = true;
+  bool _isPregnant = false;
+  String _linkCode = "SG-8829";
   LatLng _currentLocation = const LatLng(28.6139, 77.2090); // Default fallback
   final MapController _mapController = MapController();
   StreamSubscription<Position>? _positionStream;
+  late stt.SpeechToText _speech;
 
   @override
   void initState() {
     super.initState();
+    _speech = stt.SpeechToText();
     _initPermissions();
     _initLocation();
+    _initSpeech();
+  }
+
+  Future<void> _initSpeech() async {
+    bool available = await _speech.initialize(
+      onStatus: (status) {
+        if (status == 'done' || status == 'notListening') {
+          if (_isListening && !_isSOSActive) _startListening();
+        }
+      },
+      onError: (errorNotification) => print('Error: $errorNotification'),
+    );
+    if (available && _isListening) {
+      _startListening();
+    }
+  }
+
+  void _startListening() async {
+    if (!_isListening || _isSOSActive) return;
+    
+    await _speech.listen(
+      onResult: (result) {
+        String words = result.recognizedWords.toLowerCase();
+        String keyword = _sosKeyword.toLowerCase();
+        if (words.contains(keyword)) {
+          setState(() {
+            _isSOSActive = true;
+          });
+          _showSOSAlert(context);
+        }
+      },
+      listenMode: stt.ListenMode.confirmation,
+    );
   }
 
   Future<void> _initPermissions() async {
@@ -138,6 +176,7 @@ class _WomanDashboardState extends State<WomanDashboard> {
           // Threat Alert Overlay
           if (_showThreatAlert)
             EmergencyAlertOverlay(
+              isPregnant: _isPregnant,
               onDismiss: () => setState(() => _showThreatAlert = false),
               onConfirm: () {
                 setState(() {
@@ -331,10 +370,136 @@ class _WomanDashboardState extends State<WomanDashboard> {
             ),
           ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.1, end: 0),
           const SizedBox(height: 16),
+          _buildSafetyProfile(),
+          const SizedBox(height: 16),
           _buildVoiceSettings(),
+          const SizedBox(height: 16),
+          _buildEmergencyServices(),
           const SizedBox(height: 100), // Extra space for SOS button
         ],
       ),
+    );
+  }
+
+  Widget _buildSafetyProfile() {
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text("SAFETY PROFILE", style: TextStyle(fontSize: 10, letterSpacing: 2, color: Color(0xFF3B82F6), fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Row(
+                children: [
+                  Icon(Icons.pregnant_woman_rounded, color: Colors.pinkAccent, size: 20),
+                  SizedBox(width: 12),
+                  Text("Pregnant Mode", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                ],
+              ),
+              Switch(
+                value: _isPregnant,
+                onChanged: (val) => setState(() => _isPregnant = val),
+                activeColor: Colors.pinkAccent,
+              ),
+            ],
+          ),
+          if (_isPregnant)
+            const Padding(
+              padding: EdgeInsets.only(top: 8.0),
+              child: Text("Priority ambulance dispatch and medical records sharing enabled.", 
+                style: TextStyle(color: Colors.pinkAccent, fontSize: 10, fontWeight: FontWeight.bold)),
+            ),
+          const Divider(color: Colors.white10, height: 32),
+          GestureDetector(
+            onTap: _showLinkCodeDialog,
+            child: Row(
+              children: [
+                const Icon(Icons.qr_code_2_rounded, color: Color(0xFF3B82F6), size: 20),
+                const SizedBox(width: 12),
+                const Expanded(child: Text("Link Safety Circle", style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold))),
+                Text(_linkCode, style: const TextStyle(color: Color(0xFF3B82F6), fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmergencyServices() {
+    return Row(
+      children: [
+        Expanded(
+          child: GestureDetector(
+            onTap: () => _callService("Police"),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              decoration: BoxDecoration(
+                color: Colors.blue.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.blue.withOpacity(0.2)),
+              ),
+              child: const Column(
+                children: [
+                  Icon(Icons.local_police_rounded, color: Colors.blue),
+                  SizedBox(height: 8),
+                  Text("CALL POLICE", style: TextStyle(color: Colors.blue, fontSize: 10, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: GestureDetector(
+            onTap: () => _callService("Ambulance"),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              decoration: BoxDecoration(
+                color: Colors.red.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.red.withOpacity(0.2)),
+              ),
+              child: const Column(
+                children: [
+                  Icon(Icons.medical_services_rounded, color: Colors.red),
+                  SizedBox(height: 8),
+                  Text("AMBULANCE", style: TextStyle(color: Colors.red, fontSize: 10, fontWeight: FontWeight.bold)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showLinkCodeDialog() {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: const Color(0xFF1E293B),
+        title: const Text("Share Link Code", style: TextStyle(color: Colors.white)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text("Ask your emergency contact to enter this code in their app to link with your account.", style: TextStyle(color: Colors.white60, fontSize: 13)),
+            const SizedBox(height: 24),
+            Text(_linkCode, style: const TextStyle(color: Color(0xFF3B82F6), fontSize: 40, fontWeight: FontWeight.bold, letterSpacing: 4)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text("CLOSE")),
+        ],
+      ),
+    );
+  }
+
+  void _callService(String service) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("Calling $service...")),
     );
   }
 
@@ -356,7 +521,14 @@ class _WomanDashboardState extends State<WomanDashboard> {
               ),
               Switch(
                 value: _isListening,
-                onChanged: (val) => setState(() => _isListening = val),
+                onChanged: (val) {
+                  setState(() => _isListening = val);
+                  if (val) {
+                    _startListening();
+                  } else {
+                    _speech.stop();
+                  }
+                },
                 activeColor: const Color(0xFF3B82F6),
               ),
             ],

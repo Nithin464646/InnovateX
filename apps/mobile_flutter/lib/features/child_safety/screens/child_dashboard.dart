@@ -2,44 +2,71 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:safeguard_mobile/core/widgets/futuristic_widgets.dart';
 import 'package:safeguard_mobile/core/widgets/safety_widgets.dart';
+import 'package:safeguard_mobile/features/women_safety/widgets/emergency_alert_overlay.dart';
 
-class ChildDashboard extends StatelessWidget {
+class ChildDashboard extends StatefulWidget {
   const ChildDashboard({super.key});
+
+  @override
+  State<ChildDashboard> createState() => _ChildDashboardState();
+}
+
+class _ChildDashboardState extends State<ChildDashboard> {
+  bool _isSOSActive = false;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFF0F172A),
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment.center,
-            radius: 1.5,
-            colors: [
-              const Color(0xFF10B981).withOpacity(0.05),
-              const Color(0xFF0F172A),
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 20),
-                _buildHeader(),
-                const SizedBox(height: 32),
-                _buildSafetyStatus(),
-                const SizedBox(height: 24),
-                _buildGuardianCard(),
-                const Spacer(),
-                _buildSOSSection(),
-                const SizedBox(height: 40),
-              ],
+      body: Stack(
+        children: [
+          Container(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment.center,
+                radius: 1.5,
+                colors: [
+                  const Color(0xFF10B981).withOpacity(0.05),
+                  const Color(0xFF0F172A),
+                ],
+              ),
+            ),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 20),
+                    _buildHeader(),
+                    const SizedBox(height: 32),
+                    _buildSafetyStatus(),
+                    const SizedBox(height: 24),
+                    _buildGuardianCard(),
+                    const SizedBox(height: 24),
+                    _buildLinkCard(),
+                    const Spacer(),
+                    _buildSOSSection(),
+                    const SizedBox(height: 40),
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
+          if (_isSOSActive)
+            EmergencyAlertOverlay(
+              onDismiss: () => setState(() => _isSOSActive = false),
+              onConfirm: () {
+                setState(() => _isSOSActive = true);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    backgroundColor: Colors.red,
+                    content: Text("ALERTS SENT TO PARENTS & AUTHORITIES", style: TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                );
+              },
+            ),
+        ],
       ),
     );
   }
@@ -134,6 +161,36 @@ class ChildDashboard extends StatelessWidget {
     ).animate().fadeIn(delay: 200.ms).slideX();
   }
 
+  Widget _buildLinkCard() {
+    return GlassCard(
+      borderColor: const Color(0xFF10B981).withOpacity(0.3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text("LINK TO PARENT", style: TextStyle(fontSize: 10, color: Color(0xFF10B981), fontWeight: FontWeight.bold, letterSpacing: 1)),
+          const SizedBox(height: 16),
+          const Text("Share this code with your parent to link your devices.", style: TextStyle(color: Colors.white38, fontSize: 12)),
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.05),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.white10),
+            ),
+            child: const Center(
+              child: Text(
+                "CH-4492",
+                style: TextStyle(color: Color(0xFF10B981), fontSize: 24, fontWeight: FontWeight.bold, letterSpacing: 4),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ).animate().fadeIn(delay: 300.ms).slideX();
+  }
+
   Widget _buildSOSSection() {
     return Center(
       child: Column(
@@ -144,7 +201,10 @@ class ChildDashboard extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           SOSActionButton(
-            onPressed: () {},
+            isActive: _isSOSActive,
+            onPressed: () {
+              setState(() => _isSOSActive = !_isSOSActive);
+            },
           ),
           const SizedBox(height: 24),
           const Text(

@@ -51,6 +51,19 @@ const AlertStatusScreen = ({ route, navigation }: any) => {
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
   const fetchStatus = async () => {
+    // Demo mode — use mock data directly
+    if (CONFIG.DEMO_MODE_ENABLED) {
+      setSteps([
+        { id: '1', label: 'SOS Signal Dispatched', status: 'success', channel: 'system', recipient: 'SafeGuard Cloud', timestamp: new Date().toISOString() },
+        { id: '2', label: 'Realtime Location Sharing', status: 'success', channel: 'gps', recipient: 'Guardian Network', timestamp: new Date().toISOString() },
+        { id: '3', label: 'SMS Emergency Alerts', status: 'success', channel: 'sms', recipient: '+91 98XXX XXX01', timestamp: new Date().toISOString() },
+        { id: '4', label: 'WhatsApp Incident Report', status: 'success', channel: 'whatsapp', recipient: 'Family Group', timestamp: new Date().toISOString() },
+        { id: '5', label: 'Authority Escalation', status: 'pending', channel: 'authority', recipient: 'Police Dispatch', timestamp: new Date().toISOString() },
+      ]);
+      setRiskScore(88);
+      setLoading(false);
+      return;
+    }
     try {
       const response = await fetch(`${CONFIG.API_URL}/api/sos/${sosId}/status`, {
         headers: {

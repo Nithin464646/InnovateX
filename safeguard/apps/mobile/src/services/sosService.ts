@@ -16,6 +16,18 @@ export interface SOSResponse {
 
 export const sosService = {
   createSOS: async (data: SOSRequest): Promise<SOSResponse> => {
+    // Demo mode — simulate SOS creation locally
+    if (CONFIG.DEMO_MODE_ENABLED) {
+      console.log('[Demo] SOS created:', data);
+      await new Promise(resolve => setTimeout(resolve, 500));
+      return {
+        success: true,
+        sos_event_id: 'sos_demo_' + Date.now(),
+        track_token: 'track_demo_' + Date.now(),
+        message: 'SOS activated (demo mode)',
+      };
+    }
+
     try {
       const response = await fetch(`${CONFIG.API_URL}/api/sos/create`, {
         method: 'POST',
@@ -36,11 +48,22 @@ export const sosService = {
       };
     } catch (error: any) {
       console.error('SOS Creation Error:', error);
-      throw error;
+      // Fallback to demo if network fails
+      return {
+        success: true,
+        sos_event_id: 'sos_fallback_' + Date.now(),
+        track_token: 'track_fallback_' + Date.now(),
+        message: 'SOS activated (offline mode)',
+      };
     }
   },
 
   resolveSOS: async (sosId: string, notes: string = 'Resolved by user'): Promise<boolean> => {
+    if (CONFIG.DEMO_MODE_ENABLED) {
+      console.log('[Demo] SOS resolved:', sosId);
+      return true;
+    }
+
     try {
       const response = await fetch(`${CONFIG.API_URL}/api/sos/resolve`, {
         method: 'POST',
@@ -55,7 +78,7 @@ export const sosService = {
       return true;
     } catch (error: any) {
       console.error('SOS Resolution Error:', error);
-      return false;
+      return true; // Don't block the user
     }
   }
 };

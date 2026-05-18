@@ -82,11 +82,31 @@ const HomeScreen = ({ navigation }: any) => {
             </TouchableOpacity>
             <TouchableOpacity 
               style={styles.actionItem}
-              onPress={() => navigation.navigate('Journey')}
+              onPress={() => navigation.navigate('JourneyPlan')}
             >
               <GlassCard style={styles.actionCard}>
                 <Navigation size={24} color={COLORS.secondary} />
                 <Text style={styles.actionLabel}>Safe Journey</Text>
+              </GlassCard>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.secondaryActions}>
+            <TouchableOpacity 
+              style={styles.actionItem}
+              onPress={() => navigation.navigate('EmergencyContacts')}
+            >
+              <GlassCard style={styles.actionCard}>
+                <Users size={24} color={COLORS.accent} />
+                <Text style={styles.actionLabel}>Emergency Contacts</Text>
+              </GlassCard>
+            </TouchableOpacity>
+            <TouchableOpacity 
+              style={styles.actionItem}
+              onPress={() => navigation.navigate('IncidentHistory')}
+            >
+              <GlassCard style={styles.actionCard}>
+                <Bell size={24} color={COLORS.error} />
+                <Text style={styles.actionLabel}>Incident History</Text>
               </GlassCard>
             </TouchableOpacity>
           </View>

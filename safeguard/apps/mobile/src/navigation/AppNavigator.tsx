@@ -18,6 +18,9 @@ import TrackingScreen from '../screens/TrackingScreen';
 import GuardianDashboardScreen from '../screens/GuardianDashboardScreen';
 import IncidentHistoryScreen from '../screens/IncidentHistoryScreen';
 import AlertStatusScreen from '../screens/AlertStatusScreen';
+import EmergencyContactsScreen from '../screens/EmergencyContactsScreen';
+import JourneyPlanScreen from '../screens/JourneyPlanScreen';
+import JourneyActiveScreen from '../screens/JourneyActiveScreen';
 
 export type RootStackParamList = {
   Splash: undefined;
@@ -33,6 +36,9 @@ export type RootStackParamList = {
   GuardianDashboard: undefined;
   IncidentHistory: undefined;
   AlertStatus: { sosId: string };
+  EmergencyContacts: undefined;
+  JourneyPlan: undefined;
+  JourneyActive: { startLocation: string; destination: string; transportMode: string; etaMinutes: number; riskScore: number };
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -68,6 +74,9 @@ const AppNavigator = () => {
       <Stack.Screen name="GuardianDashboard" component={GuardianDashboardScreen} />
       <Stack.Screen name="IncidentHistory" component={IncidentHistoryScreen} />
       <Stack.Screen name="AlertStatus" component={AlertStatusScreen} />
+      <Stack.Screen name="EmergencyContacts" component={EmergencyContactsScreen} />
+      <Stack.Screen name="JourneyPlan" component={JourneyPlanScreen} />
+      <Stack.Screen name="JourneyActive" component={JourneyActiveScreen} />
     </Stack.Navigator>
   );
 };

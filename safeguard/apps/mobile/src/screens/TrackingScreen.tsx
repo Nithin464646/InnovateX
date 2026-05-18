@@ -5,13 +5,13 @@ import {
   StyleSheet, 
   Dimensions, 
   TouchableOpacity, 
-  SafeAreaView, 
   ActivityIndicator,
   Animated,
   Platform,
   Vibration
 } from 'react-native';
 import MapView, { Marker, Circle, Polyline, PROVIDER_GOOGLE } from 'react-native-maps';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, GRADIENTS, SPACING, TYPOGRAPHY } from '../theme';
 import { 
@@ -68,6 +68,15 @@ const RealtimeTrackingScreen = ({ navigation }: any) => {
   // Fetch Zones
   useEffect(() => {
     const fetchZones = async () => {
+        // Use demo data directly when demo mode is enabled (backend is down)
+        if (CONFIG.DEMO_MODE_ENABLED) {
+            setZones([
+                { id: 'sz-1', name: 'Safe Haven', type: 'safe', latitude: 18.5204, longitude: 73.8567, radius: 500, risk_score: 5 },
+                { id: 'uz-1', name: 'Dark Sector', type: 'unsafe', latitude: 18.5150, longitude: 73.8500, radius: 400, risk_score: 95 },
+                { id: 'cz-1', name: 'Restricted', type: 'caution', latitude: 18.5250, longitude: 73.8600, radius: 300, risk_score: 50 }
+            ]);
+            return;
+        }
         try {
             const response = await fetch(`${CONFIG.API_URL}/api/zones/`, {
                 headers: { 'Bypass-Tunnel-Reminder': 'true' }
@@ -75,7 +84,6 @@ const RealtimeTrackingScreen = ({ navigation }: any) => {
             const data = await response.json();
             setZones(data);
         } catch (err) {
-            console.error('Failed to fetch zones', err);
             // Fallback mock
             setZones([
                 { id: 'sz-1', name: 'Safe Haven', type: 'safe', latitude: 18.5204, longitude: 73.8567, radius: 500, risk_score: 5 },

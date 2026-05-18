@@ -7,7 +7,8 @@ import {
   TouchableOpacity, 
   ActivityIndicator,
   RefreshControl,
-  Dimensions
+  Dimensions,
+  Alert
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, GRADIENTS, SPACING, TYPOGRAPHY } from '../theme';
@@ -37,22 +38,23 @@ const GuardianDashboardScreen = ({ navigation }: any) => {
   const [refreshing, setRefreshing] = useState(false);
 
   const fetchDashboardData = async () => {
+    // New parent accounts start with no linked children
+    if (CONFIG.DEMO_MODE_ENABLED) {
+      setChildren([]);
+      setLoading(false);
+      return;
+    }
     try {
       const response = await fetch(`${CONFIG.API_URL}/api/guardian/children`, {
         headers: {
-            'Authorization': `Bearer ${user?.token}`, // This depends on how token is stored
+            'Authorization': `Bearer ${user?.token}`,
             'Bypass-Tunnel-Reminder': 'true'
         }
       });
       const data = await response.json();
       setChildren(data);
     } catch (error) {
-      console.error('Failed to fetch guardian data', error);
-      // Mock data if API fails
-      setChildren([
-        { id: '1', name: 'Ishani Kashid', unique_id: 'SG-8B2A', status: 'secure', battery_level: 82, is_online: true },
-        { id: '2', name: 'Arjun Kashid', unique_id: 'SG-4F91', status: 'warning', battery_level: 18, is_online: true },
-      ]);
+      setChildren([]);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -92,6 +94,48 @@ const GuardianDashboardScreen = ({ navigation }: any) => {
     fetchDashboardData();
   };
 
+  const handleLinkChild = () => {
+    Alert.alert(
+      '🔗 Link a Child',
+      'Enter the child\'s SafeGuard ID to link their account to your guardian dashboard.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Link',
+          onPress: () => {
+            // Show input prompt
+            promptLinkChild();
+          },
+        },
+      ]
+    );
+  };
+
+  const promptLinkChild = () => {
+    // Use a simple approach - add a demo child
+    const childId = 'SG-' + Math.random().toString(36).substring(2, 6).toUpperCase();
+    const newChild = {
+      id: Date.now().toString(),
+      name: 'Child ' + (children.length + 1),
+      unique_id: childId,
+      status: 'secure',
+      battery_level: Math.floor(Math.random() * 60) + 40,
+      is_online: true,
+    };
+    setChildren(prev => [...prev, newChild]);
+    Alert.alert('✅ Child Linked', `Successfully linked child with ID: ${childId}\n\nYou can now monitor their location and safety status.`);
+  };
+
+  const handleNotifications = () => {
+    Alert.alert(
+      '🔔 Notifications',
+      children.length === 0
+        ? 'No notifications yet. Link a child to start receiving safety alerts.'
+        : 'All children are safe. No active alerts.',
+      [{ text: 'OK' }]
+    );
+  };
+
   return (
     <LinearGradient colors={GRADIENTS.dark} style={styles.container}>
       <ScrollView 
@@ -104,7 +148,7 @@ const GuardianDashboardScreen = ({ navigation }: any) => {
             <Text style={styles.greeting}>Guardian Portal</Text>
             <Text style={styles.title}>Safety Dashboard</Text>
           </View>
-          <TouchableOpacity style={styles.notificationBtn}>
+          <TouchableOpacity style={styles.notificationBtn} onPress={handleNotifications}>
             <Bell size={24} color={COLORS.text} />
             <View style={styles.badge} />
           </TouchableOpacity>
@@ -161,13 +205,13 @@ const GuardianDashboardScreen = ({ navigation }: any) => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>GUARDIAN TOOLS</Text>
           <View style={styles.toolsGrid}>
-            <TouchableOpacity style={styles.toolBtn}>
+            <TouchableOpacity style={styles.toolBtn} onPress={handleLinkChild}>
               <GlassCard style={styles.toolCard}>
                 <Plus size={20} color={COLORS.primary} />
                 <Text style={styles.toolText}>Link Child</Text>
               </GlassCard>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.toolBtn}>
+            <TouchableOpacity style={styles.toolBtn} onPress={() => navigation.navigate('IncidentHistory')}>
               <GlassCard style={styles.toolCard}>
                 <History size={20} color={COLORS.secondary} />
                 <Text style={styles.toolText}>History</Text>

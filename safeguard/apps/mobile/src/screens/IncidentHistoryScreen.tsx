@@ -9,6 +9,7 @@ import {
   RefreshControl,
   Dimensions
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { COLORS, GRADIENTS, SPACING, TYPOGRAPHY } from '../theme';
 import { 
@@ -36,6 +37,16 @@ const IncidentHistoryScreen = ({ navigation }: any) => {
   const [filter, setFilter] = useState<'all' | 'active' | 'resolved'>('all');
 
   const fetchHistory = async () => {
+    // Use demo data when backend is down
+    if (CONFIG.DEMO_MODE_ENABLED) {
+      setIncidents([
+        { id: '1a2b3c4d', created_at: new Date().toISOString(), resolved: false, risk_level: 'CRITICAL', trigger_type: 'manual', threat_score: 95, track_token: 'XYZ789' },
+        { id: '5e6f7g8h', created_at: new Date(Date.now() - 86400000).toISOString(), resolved: true, risk_level: 'HIGH', trigger_type: 'motion', threat_score: 78 },
+        { id: '9i0j1k2l', created_at: new Date(Date.now() - 172800000).toISOString(), resolved: true, risk_level: 'LOW', trigger_type: 'manual', threat_score: 45 },
+      ]);
+      setLoading(false);
+      return;
+    }
     try {
       const response = await fetch(`${CONFIG.API_URL}/api/sos/history`, {
         headers: {
@@ -46,8 +57,7 @@ const IncidentHistoryScreen = ({ navigation }: any) => {
       const data = await response.json();
       setIncidents(data);
     } catch (error) {
-      console.error('Failed to fetch history', error);
-      // Mock data
+      // Mock data fallback
       setIncidents([
         { id: '1a2b3c4d', created_at: new Date().toISOString(), resolved: false, risk_level: 'CRITICAL', trigger_type: 'manual', threat_score: 95, track_token: 'XYZ789' },
         { id: '5e6f7g8h', created_at: new Date(Date.now() - 86400000).toISOString(), resolved: true, risk_level: 'HIGH', trigger_type: 'motion', threat_score: 78 },

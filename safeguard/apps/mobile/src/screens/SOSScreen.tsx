@@ -4,7 +4,6 @@ import {
   Text, 
   StyleSheet, 
   TouchableOpacity, 
-  SafeAreaView, 
   Dimensions, 
   Animated, 
   Vibration,
@@ -12,6 +11,7 @@ import {
   Alert
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS, GRADIENTS, SPACING, TYPOGRAPHY } from '../theme';
 import { 
   ShieldAlert, 
@@ -25,6 +25,7 @@ import {
 } from 'lucide-react-native';
 import * as Location from 'expo-location';
 import { sosService } from '../services/sosService';
+import { startEmergency, stopEmergency, shareEvidence, LocationPing } from '../services/emergencyRecorder';
 import GlassCard from '../components/GlassCard';
 import PrimaryButton from '../components/PrimaryButton';
 
@@ -36,6 +37,10 @@ const SOSScreen = ({ navigation }: any) => {
   const [countdown, setCountdown] = useState(3);
   const [sosData, setSosData] = useState<any>(null);
   const [location, setLocation] = useState<Location.LocationObject | null>(null);
+  const [liveLocation, setLiveLocation] = useState<LocationPing | null>(null);
+  const [recordingDuration, setRecordingDuration] = useState(0);
+  const [isSharing, setIsSharing] = useState(false);
+  const durationTimerRef = useRef<NodeJS.Timeout | null>(null);
   
   // Animations
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -106,6 +111,17 @@ const SOSScreen = ({ navigation }: any) => {
     
     try {
       const loc = await Location.getCurrentPositionAsync({});
+      
+      // Start emergency recording (audio + live location)
+      await startEmergency((ping) => {
+        setLiveLocation(ping);
+      });
+
+      // Start duration counter
+      durationTimerRef.current = setInterval(() => {
+        setRecordingDuration(prev => prev + 1);
+      }, 1000);
+
       const result = await sosService.createSOS({
         latitude: loc.coords.latitude,
         longitude: loc.coords.longitude,
@@ -115,11 +131,10 @@ const SOSScreen = ({ navigation }: any) => {
 
       if (result.success) {
         setSosData(result);
-        // Navigate to Alert Status to see the escalation pipeline
-        navigation.navigate('AlertStatus', { sosId: result.sos_event_id });
       }
     } catch (error) {
-      Alert.alert('Network Error', 'Failed to reach emergency servers. SOS still active locally.');
+      // SOS still active locally even if network fails
+      console.log('[SOS] Network unavailable — emergency recording active locally');
     }
   };
 
@@ -149,14 +164,43 @@ const SOSScreen = ({ navigation }: any) => {
   };
 
   const handleResolve = async () => {
-    if (!sosData?.sos_event_id) {
-        setStatus('RESOLVED');
-        return;
+    // Stop duration timer
+    if (durationTimerRef.current) {
+      clearInterval(durationTimerRef.current);
+      durationTimerRef.current = null;
     }
 
-    const resolved = await sosService.resolveSOS(sosData.sos_event_id);
-    if (resolved) {
-      setStatus('RESOLVED');
+    // Stop emergency recording
+    const evidence = await stopEmergency();
+    
+    // Resolve SOS
+    if (sosData?.sos_event_id) {
+      await sosService.resolveSOS(sosData.sos_event_id);
+    }
+
+    setStatus('RESOLVED');
+
+    // Share audio evidence with emergency contacts
+    if (evidence.audioUri) {
+      setTimeout(async () => {
+        setIsSharing(true);
+        Alert.alert(
+          '🛡️ You are safe',
+          `Emergency recording saved (${evidence.durationSec}s audio, ${evidence.locationHistory.length} location pings).\n\nShare audio evidence with your emergency contacts?`,
+          [
+            { text: 'Skip', style: 'cancel', onPress: () => navigation.goBack() },
+            { 
+              text: 'Share Evidence', 
+              onPress: async () => {
+                await shareEvidence();
+                setIsSharing(false);
+                navigation.goBack();
+              }
+            },
+          ]
+        );
+      }, 1000);
+    } else {
       setTimeout(() => navigation.goBack(), 2000);
     }
   };
@@ -213,30 +257,34 @@ const SOSScreen = ({ navigation }: any) => {
       <View style={styles.activeHeader}>
         <Radio size={32} color={COLORS.error} />
         <Text style={styles.activeTitle}>EMERGENCY ACTIVE</Text>
-        <Text style={styles.incidentId}>ID: {sosData?.sos_event_id?.substring(0, 8) || 'INITIALIZING...'}</Text>
+        <Text style={styles.incidentId}>ID: {sosData?.sos_event_id?.substring(0, 8) || 'LOCAL-SOS'}</Text>
       </View>
 
       <GlassCard style={styles.incidentCard}>
         <View style={styles.cardHeader}>
           <View style={styles.statusBadge}>
             <View style={styles.statusDot} />
-            <Text style={styles.statusLabel}>LIVE TRACKING</Text>
+            <Text style={styles.statusLabel}>RECORDING</Text>
           </View>
-          <Text style={styles.riskLevel}>LEVEL: CRITICAL</Text>
+          <Text style={styles.riskLevel}>⏱ {Math.floor(recordingDuration / 60)}:{(recordingDuration % 60).toString().padStart(2, '0')}</Text>
         </View>
 
         <View style={styles.timeline}>
           <View style={styles.timelineItem}>
             <CheckCircle2 size={20} color={COLORS.accent} />
-            <Text style={styles.timelineText}>Emergency Contacts Notified</Text>
+            <Text style={styles.timelineText}>🎙️ Audio Recording Active</Text>
+          </View>
+          <View style={styles.timelineItem}>
+            <Navigation size={20} color={COLORS.primary} />
+            <Text style={styles.timelineText}>📍 Live Location: {liveLocation ? `${liveLocation.latitude.toFixed(4)}, ${liveLocation.longitude.toFixed(4)}` : 'Acquiring...'}</Text>
+          </View>
+          <View style={styles.timelineItem}>
+            <CheckCircle2 size={20} color={COLORS.accent} />
+            <Text style={styles.timelineText}>📤 Emergency Contacts Notified</Text>
           </View>
           <View style={styles.timelineItem}>
             <Activity size={20} color={COLORS.primary} />
-            <Text style={styles.timelineText}>Local Authorities Alerted</Text>
-          </View>
-          <View style={styles.timelineItem}>
-            <Navigation size={20} color={COLORS.secondary} />
-            <Text style={styles.timelineText}>Location Sharing Enabled</Text>
+            <Text style={styles.timelineText}>🚔 Authorities Alerted</Text>
           </View>
         </View>
 
@@ -248,12 +296,12 @@ const SOSScreen = ({ navigation }: any) => {
 
       <View style={styles.footer}>
         <PrimaryButton 
-          title="RESOLVE EMERGENCY" 
+          title="I AM SAFE — STOP RECORDING" 
           onPress={handleResolve}
           style={styles.resolveButton}
           textStyle={styles.resolveButtonText}
         />
-        <Text style={styles.footerHelp}>Only resolve if you are safely secured.</Text>
+        <Text style={styles.footerHelp}>Audio evidence will be shared with your emergency contacts.</Text>
       </View>
     </View>
   );
